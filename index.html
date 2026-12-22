@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Evernoct</title>
+<meta name="description" content="A first-person open-world fantasy game in your browser. Walk, ride and glide through a night world of fifteen provinces, hidden places and a moon you can visit, and gather thirteen stolen hours to wake the sun.">
+<meta property="og:title" content="Evernoct">
+<meta property="og:description" content="A first-person open-world fantasy game in your browser. Walk, ride and glide through a night world of fifteen provinces, hidden places and a moon you can visit, and gather thirteen stolen hours to wake the sun.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#04020e">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almendra:ital,wght@0,400;0,700;1,400&family=Metamorphous&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f2e9ff;--gold:#ffcf6a;--dusk:#0a0626;--vio:#2a1c7a;--red:#e02438}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#04020e;color:var(--ink);font:18px/1.45 Almendra,Georgia,serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}h1,h2,h3{font-family:Metamorphous,Almendra,serif;font-weight:400;margin:0;line-height:1.08}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:700 18px/1.2 Almendra,serif;color:var(--ink);cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.slab{background:linear-gradient(180deg,rgba(38,24,104,.94),rgba(12,6,42,.96));border:1px solid #8f6b2c;box-shadow:inset 0 0 0 3px #120a30,inset 0 0 0 4px rgba(255,207,106,.5),0 12px 50px rgba(0,0,0,.7);border-radius:3px}
+.btn{min-height:46px;padding:10px 26px;background:linear-gradient(180deg,#4a34b8,#1c1060);border:1px solid var(--gold);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 16px rgba(0,0,0,.6);text-shadow:0 1px 3px #000}.btn:hover{background:linear-gradient(180deg,#6a4ce0,#2a1880)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Game world"></canvas>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s}.playing #hud{opacity:1}
+#compass{position:absolute;top:10px;left:50%;transform:translateX(-50%);filter:drop-shadow(0 1px 3px #000)}
+#stats{position:absolute;left:18px;top:14px;text-shadow:0 1px 4px #000,0 0 2px #000}#hearts{display:flex;flex-wrap:wrap;gap:3px;max-width:230px}#hearts svg{width:24px;height:24px;filter:drop-shadow(0 2px 3px #000)}
+#stats p{margin:6px 0 0;font-size:16px;color:#d8ccff}#stats p[hidden]{display:none}#aim{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,240,210,.75);box-shadow:0 0 0 1px rgba(10,4,30,.6),0 0 8px rgba(0,0,0,.8);opacity:0;transition:opacity .3s,transform .15s}.aim #aim{opacity:1}#boss{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:min(420px,60vw);text-align:center;font:18px Metamorphous,serif;color:#ffe9b8;text-shadow:0 1px 5px #000}#boss i{display:block;height:8px;margin-top:6px;border:1px solid #8f6b2c;background:#140a28}#boss b{display:block;height:100%;background:linear-gradient(90deg,#8a1020,#ff5a50)}#stats b{color:var(--gold)}
+#quest{position:absolute;right:18px;top:14px;width:min(270px,27vw);text-align:right;font-size:16px;text-shadow:0 1px 4px #000,0 0 2px #000;color:#d8ccff}#quest b{color:var(--gold);font-size:18px}
+#hrs{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:9px;font:14px Metamorphous,serif}#hrs i{font-style:normal;color:#b8b0f0;opacity:.85;text-shadow:0 1px 3px #000,0 0 3px #000,0 0 6px #000}#hrs i.on{color:var(--gold);opacity:1;text-shadow:0 0 10px #ff9a30,0 1px 3px #000}
+#toast{position:absolute;left:0;right:0;top:19%;text-align:center;opacity:0;transform:translateY(8px);transition:opacity 1s,transform 1.4s;padding:0 20px;text-shadow:0 2px 14px #000,0 0 3px #000}#toast.on{opacity:1;transform:none}#toast h2{font-size:clamp(28px,5.2vw,52px);color:#fff3d4}#toast p{margin:8px 0 0;font-size:clamp(17px,2.2vw,22px);font-style:italic;color:#d8ccff}#toast small{font-size:17px;color:var(--gold)}
+#note{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);opacity:0;transition:opacity .5s;text-align:center;width:min(90vw,560px);text-shadow:0 1px 5px #000,0 0 3px #000;font-size:19px;color:#ffe9b8}#note.on{opacity:1}
+#prompt{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);opacity:0;transition:opacity .18s;padding:7px 18px 7px 9px;display:flex;gap:11px;align-items:center;white-space:nowrap;max-width:94vw}#prompt.on{opacity:1;pointer-events:auto}#prompt kbd{font:700 16px Almendra,serif;background:var(--gold);color:#1a0c30;padding:3px 10px;border-radius:2px}
+#stats,#quest,#hrs,#compass{transition:opacity .8s}.cut #stats,.cut #quest,.cut #hrs,.cut #compass{opacity:0}
+@media(max-width:700px){#quest{top:58px;font-size:14px;width:46vw}#quest b{font-size:15px}#stats{top:52px;left:12px}#hearts{max-width:130px}#hearts svg{width:19px;height:19px}#stats p{font-size:14px}#hrs{gap:6px;font-size:13px}}
+</style>
+<div id="hud"><canvas id="compass" width="560" height="44"></canvas><div id="stats"><div id="hearts"></div><p>Coins <b id="coins">0</b> &nbsp; Winks <b id="winks">0</b></p><p id="bottp" hidden>Bottles <b id="bott">0</b></p></div><div id="aim"></div><div id="boss" hidden><span></span><i><b></b></i></div><div id="quest"></div><div id="toast" role="status"><small></small><h2></h2><p></p></div><div id="note" role="status"></div><div id="prompt" class="slab"><kbd>E</kbd><span></span></div><div id="hrs" aria-label="Hours recovered"></div></div>
+
+<style>
+#talk{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);width:min(820px,calc(100vw - 24px));padding:22px 30px 20px;cursor:pointer}#tname{color:var(--gold);font:21px/1.2 Metamorphous,serif}#ttext{margin:9px 0 0;font-size:22px;line-height:1.42;min-height:3.1em}#tnext{position:absolute;right:24px;bottom:12px;color:var(--gold);animation:bob 1.1s infinite}@keyframes bob{50%{transform:translateY(4px)}}
+#topts{display:grid;gap:7px;margin-top:8px}#topts button{text-align:left;padding:10px 16px;min-height:44px;background:rgba(120,96,240,.16);border:1px solid rgba(255,207,106,.35);border-radius:3px;font-size:19px}#topts button.sel{background:rgba(140,110,255,.42);border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}#topts{max-height:46vh;overflow:auto}#ttext em{color:#ffdf9a}
+@media(max-width:700px){#talk{padding:16px 18px;bottom:12px}#ttext{font-size:19px}}
+</style>
+<div id="talk" class="slab" hidden><div id="tname"></div><p id="ttext"></p><div id="topts"></div><span id="tnext">&#9662;</span></div>
+
+<style>
+#map,#pause,#book,#lift{position:fixed;inset:0;display:grid;place-items:center;background:rgba(4,2,16,.72)}#map>div{position:relative;padding:10px}#mapw{position:relative}#mapc{display:block;border-radius:2px}#mapb button{position:absolute;width:44px;height:44px;margin:-22px;background:none;border:0;padding:0}#mapb button::after{content:"";position:absolute;inset:13px;border-radius:50%;background:#8fa0ff;border:2px solid #fff;box-shadow:0 0 14px #7a90ff}#mapb button:hover::after,#mapb button:focus::after{background:var(--gold);inset:10px}#mapb button:focus{outline:none}#mapb button:disabled{cursor:default}#mapb button:disabled::after{background:#2a2454;border-color:#6a62a0;box-shadow:none;inset:16px}
+#mapf{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:8px 6px 0;font-size:17px;color:#d8ccff}#mapf .btn{padding:6px 18px}
+#book .slab{width:min(860px,calc(100vw - 24px));height:min(720px,calc(100vh - 24px));display:flex;flex-direction:column;padding:22px 26px}#jtabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}#jtabs .btn{padding:7px 16px;min-height:40px}#jbody{overflow:auto;flex:1;padding-right:8px}#jbody h3{font-size:19px;color:var(--gold);margin:18px 0 6px}.jr{display:block;width:100%;text-align:left;font:400 18px/1.35 Almendra,serif;color:#d8ccff;padding:8px 14px;margin:5px 0;background:rgba(120,96,240,.10);border:1px solid rgba(255,207,106,.16);border-radius:3px}button.jr:hover,button.jr:focus{background:rgba(140,110,255,.3);border-color:var(--gold)}.jr b{display:block;color:#fff3d4;font-size:19px}.jr.on{border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}.jr.dim{opacity:.68}.jt{display:flex;justify-content:space-between;align-items:center;gap:12px}.jt h2{font-size:32px;color:#fff3d4}#lift{background:none;align-items:end;padding-bottom:14vh;text-align:center;pointer-events:none;z-index:5}#lift p{font:italic 24px Almendra,serif;color:#e0f4e8;margin:0 0 12px;text-shadow:0 2px 10px #000}#lift div div{width:min(360px,70vw);height:8px;margin:auto;border:1px solid #8f6b2c;padding:1px}#liftb{display:block;height:100%;width:0;background:linear-gradient(90deg,#4aa88a,#e8ffe0)}.pad .kb{display:none}body:not(.pad) .gp{display:none}
+#pause .slab{width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:28px 32px}#pause h2{font-size:34px;color:#fff3d4}#pause h3{font-size:19px;color:var(--gold);margin:22px 0 6px}#pause p{margin:0;color:#d8ccff}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}.row .btn{padding:8px 18px}[aria-pressed=true]{background:linear-gradient(180deg,#ffcf6a,#b8781a);color:#1a0c30;text-shadow:none}.row label{display:flex;gap:12px;align-items:center;min-height:44px}input[type=range]{accent-color:var(--gold);width:170px}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:3px 22px;color:#d8ccff}.keys b{color:#fff3d4}
+</style>
+<div id="map" hidden><div class="slab"><div id="mapw"><canvas id="mapc"></canvas><div id="mapb"></div></div><div id="mapf"><span id="mapt">Choose a lit waystone to travel there.</span><button class="btn" id="mapx">Close</button></div></div></div>
+<div id="pause" hidden><div class="slab scr"><h2>Rest a while</h2><div class="row"><button class="btn" id="res">Return to the night</button><button class="btn" id="jopen">Journal</button><button class="btn" id="home">Go to Noonsleep</button></div><h3>View</h3><div class="row"><button class="btn" id="view">First person</button><button class="btn" id="inv">Invert look</button></div><h3>Controls</h3><div class="keys kb"><span><b>W A S D</b> move, <b>Shift</b> run</span><span><b>Mouse</b> look around</span><span><b>Space</b> jump; again in the air to glide</span><span><b>Click</b> or <b>F</b> sword, <b>Q</b> dodge</span><span><b>E</b> talk, enter, look, pick, fish, ride</span><span><b>H</b> whistle for your horse</span><span><b>J</b> journal, <b>M</b> map and travel</span><span><b>R</b> drink a bottle</span><span><b>V</b> first or third person</span><span><b>Esc</b> this page</span></div><div class="keys gp"><span><b>Left stick</b> move, <b>LT</b> or click to run</span><span><b>Right stick</b> look around</span><span><b>A</b> jump and glide; choose in menus</span><span><b>X</b> talk, enter, look, pick, fish, ride</span><span><b>RT</b> or <b>RB</b> sword, <b>B</b> dodge or go back</span><span><b>Y</b> whistle for your horse</span><span><b>LB</b> drink a bottle</span><span><b>D-pad up</b> journal, <b>View</b> map</span><span><b>D-pad down</b> first or third person</span><span><b>Menu</b> this page</span></div><h3>Picture</h3><div class="row"><button class="btn" data-q="low">Faster</button><button class="btn" data-q="medium">Balanced</button><button class="btn" data-q="high">Finest</button></div><h3>Sound and looking</h3><div class="row"><label for="vol">Volume <input id="vol" type="range" min="0" max="1" step=".05" value=".8"></label><label for="sen">Look speed <input id="sen" type="range" min=".3" max="2.4" step=".1" value="1"></label></div></div></div>
+<div id="book" hidden><div class="slab"><div class="jt"><h2>Journal</h2><button class="btn" id="bookx">Close</button></div><div id="jtabs"></div><div id="jbody" class="scr"></div></div></div>
+<div id="lift" hidden><div><p>Falling upwards</p><div><i id="liftb"></i></div></div></div>
+
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8vh 20px 6vh;text-align:center;background:linear-gradient(180deg,rgba(4,2,18,.62),rgba(4,2,18,0) 38%,rgba(4,2,18,0) 58%,rgba(4,2,18,.82));transition:opacity 1.1s,visibility 1.1s}#title.off{opacity:0;visibility:hidden}
+#title h1{font-size:clamp(52px,12.5vw,148px);letter-spacing:.02em;color:#ffe9b8;text-shadow:0 0 34px rgba(110,80,255,.95),0 5px 0 #2a1250,0 9px 26px #000}#title .s{font-size:clamp(19px,2.7vw,28px);font-style:italic;color:#e0d4ff;margin:8px 0 0;text-shadow:0 2px 10px #000}
+#menu{display:grid;gap:12px;justify-items:center}#menu .btn{font-size:22px;min-width:240px}#menu p{margin:6px 0 0;font-size:17px;color:#d8ccff;text-shadow:0 1px 5px #000;max-width:640px}#boot{width:min(420px,82vw)}#boot div{height:10px;border:1px solid #8f6b2c;background:#0a0626;padding:2px}#bar{display:block;height:100%;width:0;background:linear-gradient(90deg,#4a34d8,#ffcf6a);transition:width .25s}#load{margin:10px 0 0;font-size:18px;color:#d8ccff}
+#stick{position:fixed;width:104px;height:104px;margin:-52px;border-radius:50%;border:2px solid rgba(255,207,106,.5);background:rgba(20,10,60,.35);opacity:0;pointer-events:none}#stick.on{opacity:1}#stick i{position:absolute;inset:30px;border-radius:50%;background:rgba(255,207,106,.7)}
+#tb{display:none}.touch.playing #tb{display:block}#tb button{position:fixed;width:62px;height:62px;border-radius:50%;padding:0;font-size:15px;background:rgba(40,26,120,.6);border:1px solid var(--gold)}
+</style>
+<div id="stick"><i></i></div>
+<div id="tb"><button id="bJ" style="right:18px;bottom:88px">Jump</button><button id="bA" style="right:90px;bottom:58px">Sword</button><button id="bE" style="right:26px;bottom:160px">Act</button><button id="bH" style="right:98px;bottom:130px">Horse</button><button id="bM" style="right:14px;top:150px">Map</button><button id="bB" style="right:14px;top:220px">Journal</button><button id="bP" style="right:14px;top:290px">Rest</button></div>
+<div id="title"><div><h1>Evernoct</h1><p class="s">The night of the thirteen stolen hours</p></div><div><div id="boot"><div><i id="bar"></i></div><p id="load">Opening the book</p></div><div id="menu" hidden><button class="btn" id="cont" hidden>Continue</button><button class="btn" id="go">Begin</button><p class="kb">W A S D to walk, mouse to look, Space to jump and glide, E to talk and enter, H for your horse, J for the journal, M for the map. A controller works too.</p><p class="gp">Left stick to walk, right stick to look, A to jump and glide, X to talk and enter, RT for the sword, Y for your horse.</p></div></div></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/world.js"></script>
+<script src="js/props.js"></script>
+<script src="js/mega.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/arch.js"></script>
+<script src="js/venues.js"></script>
+<script src="js/towns.js"></script>
+<script src="js/interiors.js"></script>
+<script src="js/rooms2.js"></script>
+<script src="js/sites.js"></script>
+<script src="js/sites2.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/moonmodel.js"></script>
+<script src="js/moon.js"></script>
+<script src="js/story.js"></script>
+<script src="js/quests.js"></script>
+<script src="js/life.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
