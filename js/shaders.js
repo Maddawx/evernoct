@@ -90,7 +90,7 @@ void main(){
 #ifdef PROP
  if(vLod.x>0.||vLod.y<1.){float dz=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(dz<vLod.x||dz>=vLod.y)discard;}
 #endif
- vec2 uu=vU;bool flow=vM.w>1.5;if(flow)uu.y+=uTime*vM.z/90.;vec4 tx=texture(tArr,vec3(uu,vM.x));vec3 N=normalize(vN),V=normalize(uCam-vP);float d=length(uCam-vP);
+ vec2 uu=vU;bool flow=vM.w>1.5;if(flow)uu.y+=uTime*vM.z/90.;vec4 tx=texture(tArr,vec3(uu,vM.x));float d=max(length(uCam-vP),1e-4),n2=dot(vN,vN);vec3 V=(uCam-vP)/d,N=n2>1e-10?vN/sqrt(n2):V;
  if(vM.w>.5&&!flow){if(tx.a<.42)discard;if(dot(N,V)<-.3)N=-N;}else{if(dot(N,V)<-.15)N=-N;float bk=.050*(1.-smoothstep(10.,60.,d))*(FOGK<.9?0.:1.);if(bk>0.){vec2 ux=dFdx(uu),uy=dFdy(uu);vec3 sx=dFdx(vP),sy=dFdy(vP);float hx=textureGrad(tArr,vec3(uu+ux,vM.x),ux,uy).a-tx.a,hy=textureGrad(tArr,vec3(uu+uy,vM.x),ux,uy).a-tx.a;if(d<9.){float md=1.-smoothstep(3.,9.,d);vec2 u2=uu*3.7;float t0=textureGrad(tArr,vec3(u2,vM.x),ux*3.7,uy*3.7).a,tX=textureGrad(tArr,vec3(u2+ux*3.7,vM.x),ux*3.7,uy*3.7).a,tY=textureGrad(tArr,vec3(u2+uy*3.7,vM.x),ux*3.7,uy*3.7).a;hx+=(tX-t0)*.32*md;hy+=(tY-t0)*.32*md;tx.rgb*=mix(1.,.80+.40*t0,md*.8);}vec3 a=cross(sy,N),b=cross(N,sx);float dt=dot(sx,a);vec3 g=sign(dt)*(hx*a+hy*b);N=normalize(max(abs(dt),1e-7)*N-bk*g);}}
  vec3 alb=pow(tx.rgb,vec3(1.2))*vC*1.3;
 #ifdef PROP
@@ -105,7 +105,7 @@ void main(){
 #ifdef SELF
  c=mix(c,uSelf.rgb,uSelf.a);
 #endif
- c=fogit(c,vP,FOGK*(1.-.45*clamp(em,0.,1.)));gl_FragColor=vec4(c,1.);}`;
+ c=fogit(c,vP,FOGK*(1.-.45*clamp(em,0.,1.)));float ok=dot(c,vec3(1.));if(!(ok>=0.&&ok<1e4))c=uFogC;gl_FragColor=vec4(c,1.);}`;
 const FS_DEPTH = `precision highp float;precision highp sampler2DArray;uniform sampler2DArray tArr;varying vec2 vU;flat varying vec4 vM;void main(){if(vM.w>.5&&vM.w<1.5&&texture(tArr,vec3(vU,vM.x)).a<.42)discard;gl_FragColor=vec4(gl_FragCoord.z);}`;
 
 const VS_TER = `precision highp float;attribute vec4 iN;varying vec3 vP;uniform sampler2D tH;uniform vec3 uCam;${G_HEIGHT}
@@ -206,7 +206,7 @@ function makeMaterials(SHN) {
 }
 const G_VQ = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const FX = {
-  bright: `uniform sampler2D t;varying vec2 vUv;uniform vec2 px;void main(){vec3 c=vec3(0);for(int i=0;i<4;i++)c+=min(texture2D(t,vUv+px*(vec2(i&1,i>>1)*2.-1.)).rgb,vec3(4.));c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.62,1.25,l),1.);}`,
+  bright: `uniform sampler2D t;varying vec2 vUv;uniform vec2 px;void main(){vec3 c=vec3(0);for(int i=0;i<4;i++){vec3 q=texture2D(t,vUv+px*(vec2(i&1,i>>1)*2.-1.)).rgb;float z=dot(q,vec3(1.));if(z>=0.&&z<1e5)c+=min(q,vec3(4.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.62,1.25,l),1.);}`,
   blur: `uniform sampler2D t;varying vec2 vUv;uniform vec2 px;void main(){vec3 c=texture2D(t,vUv).rgb*.2;for(int i=1;i<6;i++){float w=.4*exp(-float(i*i)*.09)*.42;c+=(texture2D(t,vUv+px*float(i)*1.4).rgb+texture2D(t,vUv-px*float(i)*1.4).rgb)*w;}gl_FragColor=vec4(c,1.);}`,
   /* the look: lens bulge, sharpened CG edges, crushed blacks, violet-blue saturation */
   final: `uniform sampler2D t,b;varying vec2 vUv;uniform vec2 px;uniform float uFade,uHurt,uSat,uT,uSharp;void main(){vec2 q=vUv-.5;float r=dot(q,q);vec2 u=.5+q*(1.-.10*(.5-r))*.985;vec3 c=texture2D(t,u).rgb;vec3 s=texture2D(t,u+vec2(px.x,0.)).rgb+texture2D(t,u-vec2(px.x,0.)).rgb+texture2D(t,u+vec2(0.,px.y)).rgb+texture2D(t,u-vec2(0.,px.y)).rgb;c=max(vec3(0.),c+(c-s*.25)*uSharp);
