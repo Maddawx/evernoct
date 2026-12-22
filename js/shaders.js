@@ -51,7 +51,7 @@ const VS_OBJ = `
 #include <skinning_pars_vertex>
 attribute vec4 aC,aM; varying vec3 vP,vN,vC; varying vec2 vU; flat varying vec4 vM; varying float vPh;
 #ifdef PROP
-attribute vec4 iA,iB;
+uniform vec3 uCam;attribute vec4 iA,iB,iC;flat varying vec2 vLod;
 #endif
 #ifdef MORPH
 attribute vec3 aSm,aOo;uniform vec4 uFaceM;
@@ -65,7 +65,7 @@ transformed+=aSm*uFaceM.x+aOo*uFaceM.y;
 mat4 bx=getBoneMatrix(skinIndex.x),by=getBoneMatrix(skinIndex.y);vec4 sv=bindMatrix*vec4(transformed,1.);vec4 s=bx*sv*skinWeight.x+by*sv*skinWeight.y;transformed=(bindMatrixInverse*s).xyz;mat4 sm=bindMatrixInverse*(bx*skinWeight.x+by*skinWeight.y)*bindMatrix;objectNormal=mat3(sm)*objectNormal;
 #endif
 #ifdef PROP
-float c=cos(iB.x),s=sin(iB.x);vec3 q=transformed*iA.w;q.xz=vec2(q.x*c+q.z*s,-q.x*s+q.z*c);float fd=floor(iB.w)*.5,dw=1.-smoothstep(fd*.3,fd,q.y);q.y+=(q.x*iB.y+q.z*iB.z)*dw;vec3 n=objectNormal;n.xz=vec2(n.x*c+n.z*s,-n.x*s+n.z*c);vec4 wp=vec4(q+iA.xyz,1.);n.y-=0.;n.xz-=vec2(iB.y,iB.z)*n.y*dw;vN=normalize(n);vPh=fract(iB.w);
+float c=cos(iB.x),s=sin(iB.x);vec3 q=transformed*iA.w;q.xz=vec2(q.x*c+q.z*s,-q.x*s+q.z*c);float fd=floor(iB.w)*.5,dw=1.-smoothstep(fd*.3,fd,q.y);q.y+=(q.x*iB.y+q.z*iB.z)*dw;vec3 n=objectNormal;n.xz=vec2(n.x*c+n.z*s,-n.x*s+n.z*c);vec4 wp=vec4(q+iA.xyz,1.);n.y-=0.;n.xz-=vec2(iB.y,iB.z)*n.y*dw;vN=normalize(n);vPh=fract(iB.w);{float ld=distance(uCam.xz,iA.xz);vLod=vec2(iC.y>0.?1.-smoothstep(iC.x,iC.y,ld):0.,iC.w>0.?1.-smoothstep(iC.z,iC.w,ld):1.);}
 float w=(aM.w>1.5&&aM.w<2.5)?0.:aM.z/255.;if(w>0.){float t=uTime*1.3+iA.x*.11+iA.z*.07;wp.xz+=w*vec2(sin(t)+.5*sin(t*2.7+wp.y*.4),cos(t*.9)+.4*sin(t*2.1+wp.x*.5))*.16;}
 #else
 vec4 wp=modelMatrix*vec4(transformed,1.);vN=mat3(modelMatrix)*objectNormal;float w=(aM.w>1.5&&aM.w<2.5)?0.:aM.z/255.;if(w>0.)wp.xz+=w*vec2(sin(uTime*1.6+wp.x*.7+wp.y*1.1),cos(uTime*1.3+wp.z*.6+wp.y))*.22;
@@ -83,7 +83,14 @@ varying vec3 vP,vN,vC; varying vec2 vU; flat varying vec4 vM; varying float vPh;
 #ifdef SELF
 uniform vec4 uSelf;
 #endif
-void main(){vec2 uu=vU;bool flow=vM.w>1.5;if(flow)uu.y+=uTime*vM.z/90.;vec4 tx=texture(tArr,vec3(uu,vM.x));vec3 N=normalize(vN),V=normalize(uCam-vP);float d=length(uCam-vP);
+#ifdef PROP
+flat varying vec2 vLod;
+#endif
+void main(){
+#ifdef PROP
+ if(vLod.x>0.||vLod.y<1.){float dz=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(dz<vLod.x||dz>=vLod.y)discard;}
+#endif
+ vec2 uu=vU;bool flow=vM.w>1.5;if(flow)uu.y+=uTime*vM.z/90.;vec4 tx=texture(tArr,vec3(uu,vM.x));vec3 N=normalize(vN),V=normalize(uCam-vP);float d=length(uCam-vP);
  if(vM.w>.5&&!flow){if(tx.a<.42)discard;if(dot(N,V)<-.3)N=-N;}else{if(dot(N,V)<-.15)N=-N;float bk=.050*(1.-smoothstep(10.,60.,d))*(FOGK<.9?0.:1.);if(bk>0.){vec2 ux=dFdx(uu),uy=dFdy(uu);vec3 sx=dFdx(vP),sy=dFdy(vP);float hx=textureGrad(tArr,vec3(uu+ux,vM.x),ux,uy).a-tx.a,hy=textureGrad(tArr,vec3(uu+uy,vM.x),ux,uy).a-tx.a;if(d<9.){float md=1.-smoothstep(3.,9.,d);vec2 u2=uu*3.7;float t0=textureGrad(tArr,vec3(u2,vM.x),ux*3.7,uy*3.7).a,tX=textureGrad(tArr,vec3(u2+ux*3.7,vM.x),ux*3.7,uy*3.7).a,tY=textureGrad(tArr,vec3(u2+uy*3.7,vM.x),ux*3.7,uy*3.7).a;hx+=(tX-t0)*.32*md;hy+=(tY-t0)*.32*md;tx.rgb*=mix(1.,.80+.40*t0,md*.8);}vec3 a=cross(sy,N),b=cross(N,sx);float dt=dot(sx,a);vec3 g=sign(dt)*(hx*a+hy*b);N=normalize(max(abs(dt),1e-7)*N-bk*g);}}
  vec3 alb=pow(tx.rgb,vec3(1.2))*vC*1.3;
 #ifdef PROP

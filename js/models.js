@@ -2,7 +2,7 @@
 /* ---------- the closer look: everything here replaces a simpler shape once you are near enough to tell ---------- */
 /* a leaf, frond or petal card that bends under its own weight */
 function bent(k, x, y, z, w, h, rx, ry, rz, curl, nrm, n = 3, cup = .16) {
-  const keep = k.N; k.push(); k.T(x, y, z); k.N = new THREE.Matrix3(); k.R(rx, ry, rz); if (nrm) k.N = keep; const b = k.nv, q = nrm || [0, 0, 1]; let Y = 0, Z = 0; for (let j = 0; j <= n; j++) { const t = j / n; if (j) { const a = curl * (t - .5 / n); Y += Math.cos(a) * h / n; Z += Math.sin(a) * h / n; } for (let i = 0; i < 3; i++) k.v((i / 2 - .5) * w, Y, Z - (i !== 1 ? cup * w : 0), q[0], q[1], q[2], i / 2, t, .66 + .34 * t); }
+  const keep = k.N; k.push(); k.T(x, y, z); k.N = new THREE.Matrix3(); k.R(rx, ry, rz); if (nrm) k.N = keep; const b = k.nv, q = nrm || [0, 0, 1]; let Y = 0, Z = 0; for (let j = 0; j <= n; j++) { const t = j / n; if (j) { const a = curl * (t - .5 / n); Y += Math.cos(a) * h / n; Z += Math.sin(a) * h / n; } else if (k.rec) k.rec.push({ g: 1, v: b, i: k.ix.length, nu: 2, nv: n, w: 0 }); for (let i = 0; i < 3; i++) k.v((i / 2 - .5) * w, Y, Z - (i !== 1 ? cup * w : 0), q[0], q[1], q[2], i / 2, t, .66 + .34 * t); }
   for (let j = 0; j < n; j++) for (let i = 0; i < 2; i++) { const a = b + j * 3 + i; k.ix.push(a, a + 1, a + 4, a, a + 4, a + 3); } k.N = keep; k.pop(); return k;
 }
 /* a flat blade with real outline, for petals, reeds and grass */
