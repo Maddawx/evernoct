@@ -241,10 +241,10 @@ function updateProps(cam, dir, force) {
     POOL.key = ci + ',' + cj; POOL.pend = false; const want = []; for (let j = -R; j <= R; j++)for (let i = -R; i <= R; i++) { const a = ci + i, b = cj + j; if (a < 0 || b < 0 || a > 63 || b > 63) continue; const d = hyp(i, j); if (d <= R + .3) want.push([d, a, b]); } want.sort((a, b) => a[0] - b[0]); POOL.cells = [];
     const t0 = performance.now(); for (const [d, a, b] of want) { let c = W.cells.get(b * 64 + a); if (!c) { if (!force && (performance.now() - t0 > 5)) { POOL.pend = true; break; } c = makeCell(a, b); made++; } POOL.cells.push(c); } _glowKey++; force = true;
   }
-  if (!force && _pv.distanceToSquared(cam) < 4 && _pd.dot(dir) > .996) return; _pv.copy(cam); _pd.copy(dir); for (const P of POOL.list) P.n = 0; const sp = new THREE.Sphere(), FQ = (E.q && E.q.far) || 1;
+  if (!force && _pv.distanceToSquared(cam) < 4 && _pd.dot(dir) > .996) return; _pv.copy(cam); _pd.copy(dir); for (const P of POOL.list) P.n = 0; const sp = new THREE.Sphere(), FQ = (E.q && E.q.far) || 1, NQ = !E.q || E.q.px >= .95 ? 1 : E.q.px > .7 ? .85 : .62;
   for (const c of POOL.cells) {
-    const d = hyp(c.x - cam.x, c.z - cam.z); sp.center.set(c.x, c.y + 8, c.z); sp.radius = 62; if (d > 95 && !FR.intersectsSphere(sp)) continue;
-    for (const [v, l] of c.items) { if (d > l.t.far * FQ + 45) continue; const P = v.meshF && d > l.t.near * FQ ? v.meshF : v.mesh, n = l.a.length / 4; while (P.n + n > P.cap) grow(P, P.cap * 2); P.a.array.set(l.a, P.n * 4); P.b.array.set(l.b, P.n * 4); P.n += n; }
+    const d = hyp(c.x - cam.x, c.z - cam.z); sp.center.set(c.x, c.y + 8, c.z); sp.radius = 62; if (d > 58 && !FR.intersectsSphere(sp)) continue;
+    for (const [v, l] of c.items) { if (d > l.t.far * FQ + 45) continue; const P = v.meshF && d > l.t.near * FQ * NQ ? v.meshF : v.mesh, n = l.a.length / 4; while (P.n + n > P.cap) grow(P, P.cap * 2); P.a.array.set(l.a, P.n * 4); P.b.array.set(l.b, P.n * 4); P.n += n; }
   } for (const P of POOL.list) { P.m.visible = P.n > 0; P.g.instanceCount = P.n; if (P.n) { P.a.needsUpdate = P.b.needsUpdate = true; for (const q of [P.a, P.b]) { q.clearUpdateRanges(); q.addUpdateRange(0, P.n * 4); } } }
 }
 /* ---------- lights ---------- */
