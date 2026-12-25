@@ -169,10 +169,27 @@ function updateTerrain(cam) {
 }
 function initWaterGrass(scene, q) {
   const wm = new THREE.Mesh(new THREE.PlaneGeometry(14000, 14000, 40, 40).rotateX(-PI / 2), MATS.wat); wm.frustumCulled = false; wm.renderOrder = 5; scene.add(wm); TER.water = wm;
-  const blades = (n, seed) => { const r = RNG(seed), p = [], ix = []; for (let b = 0; b < n; b++) { const a = r() * TAU, d = Math.sqrt(r()) * .34, x = Math.cos(a) * d, z = Math.sin(a) * d, h = r.r(.28, .62), w = r.r(.018, .034), f = r() * TAU, cx = Math.cos(f) * w, cz = Math.sin(f) * w, lx = r.s(.16), lz = r.s(.16), i = p.length / 3; p.push(x - cx, 0, z - cz, x + cx, 0, z + cz, x - cx * .7 + lx * .35, h * .55, z - cz * .7 + lz * .35, x + cx * .7 + lx * .35, h * .55, z + cz * .7 + lz * .35, x + lx, h, z + lz); ix.push(i, i + 1, i + 2, i + 1, i + 3, i + 2, i + 2, i + 3, i + 4); } return [p, ix]; };
+  /* a tuft: long blades that rise, bend and droop at the tip, and one stalk gone to seed */
+  const blades = (n, seed) => {
+    const r = RNG(seed), p = [], ix = [];
+    for (let b = 0; b < n; b++) {
+      const a = r() * TAU, d = Math.sqrt(r()) * .30, x = Math.cos(a) * d, z = Math.sin(a) * d, h = r.r(.30, .66), w = r.r(.014, .026), f = a + r.s(1.1), ox = Math.cos(f), oz = Math.sin(f), sx = -oz * w, sz = ox * w, bend = r.r(.10, .34), i = p.length / 3;
+      for (const [t, wd] of [[0, 1], [.42, .95], [.78, .62]]) { const o = bend * t * t, y = h * (t - .18 * t * t * t); p.push(x + ox * o - sx * wd, y, z + oz * o - sz * wd, x + ox * o + sx * wd, y, z + oz * o + sz * wd); }
+      p.push(x + ox * bend * 1.15, h * .80, z + oz * bend * 1.15); ix.push(i, i + 1, i + 2, i + 1, i + 3, i + 2, i + 2, i + 3, i + 4, i + 3, i + 5, i + 4, i + 4, i + 5, i + 6);
+    }
+    const sx = r.s(.1), sz = r.s(.1), i = p.length / 3, H = .78; p.push(sx - .007, 0, sz, sx + .007, 0, sz, sx + .03, H, sz + .02, sx + .03 - .011, H - .04, sz + .02, sx + .03 + .011, H - .04, sz + .02, sx + .045, H + .10, sz + .03); ix.push(i, i + 1, i + 2, i + 2, i + 4, i + 3, i + 3, i + 4, i + 5); return [p, ix];
+  };
   const inst = (p, ix, n, mat, seed, af) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); if (af) g.setAttribute('aF', new THREE.Float32BufferAttribute(af, 1)); const a = new Float32Array(n * n * 4), r = RNG(seed); for (let j = 0; j < n; j++)for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; a[o] = (i + r()) / n; a[o + 1] = (j + r()) / n; a[o + 2] = r(); a[o + 3] = r(); } for (let i = n * n - 1; i > 0; i--) { const j = r.i(i + 1); for (let q = 0; q < 4; q++) { const t = a[i * 4 + q]; a[i * 4 + q] = a[j * 4 + q]; a[j * 4 + q] = t; } } g.userData.max = n * n; g.setAttribute('iG', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n * n; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m); return m; };
-  const [p, ix] = blades(11, 5); TER.grass = inst(p, ix, q.grass, MATS.grass, 9);
-  const fp = [], fi = [], fa = [], r = RNG(4); for (let k = 0; k < 4; k++) { const x = r.s(.22), z = r.s(.22), h = r.r(.25, .55), i = fp.length / 3; fp.push(x - .012, 0, z, x + .012, 0, z, x, h, z); fa.push(0, 0, 0); fi.push(i, i + 1, i + 2); const c = fp.length / 3; fp.push(x, h + .005, z); fa.push(.7); for (let q2 = 0; q2 < 10; q2++) { const a = q2 / 10 * TAU, R = q2 & 1 ? .035 : .085; fp.push(x + Math.cos(a) * R, h + (q2 & 1 ? .0 : .035), z + Math.sin(a) * R); fa.push(1); } for (let q2 = 0; q2 < 10; q2++)fi.push(c, c + 1 + q2, c + 1 + (q2 + 1) % 10); } TER.flowers = inst(fp, fi, q.flowers, MATS.flower, 19, fa);
+  const [p, ix] = blades(9, 5); TER.grass = inst(p, ix, q.grass, MATS.grass, 9);
+  /* a handful of night flowers: a star daisy, two nodding bells and a foxglove spire, over a few low leaves */
+  const fp = [], fi = [], fa = [], r = RNG(4), V = (x, y, z, f) => { fp.push(x, y, z); fa.push(f); return fp.length / 3 - 1; }, F3 = (a, b, c) => fi.push(a, b, c);
+  const stem = (x, z, h, bx = 0, bz = 0) => { const a = V(x - .008, 0, z, 0), b = V(x + .008, 0, z, 0), c = V(x + bx * .4 - .006, h * .6, z + bz * .4, 0), d = V(x + bx * .4 + .006, h * .6, z + bz * .4, 0), e = V(x + bx, h, z + bz, 0); F3(a, b, c); F3(b, d, c); F3(c, d, e); };
+  const bell = (x, y, z, R, L, dx, dz) => { const t = V(x, y, z, .55), rim = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, k = i & 1 ? 1.15 : .9; rim.push(V(x + dx * L + Math.cos(a) * R * k, y - L * (i & 1 ? 1.1 : .92), z + dz * L + Math.sin(a) * R * k, 1)); } for (let i = 0; i < 6; i++) F3(t, rim[i], rim[(i + 1) % 6]); };
+  { const x = -.12, z = .05, h = .46; stem(x, z, h); const c = V(x, h + .022, z, .6); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, q = .20; const l = V(x + Math.cos(a - q) * .055, h + .028, z + Math.sin(a - q) * .055, .9), m = V(x + Math.cos(a) * .115, h + .004, z + Math.sin(a) * .115, 1), n = V(x + Math.cos(a + q) * .055, h + .028, z + Math.sin(a + q) * .055, .9); F3(c, l, n); F3(l, m, n); } }
+  for (const [x, z, h, bx, bz] of [[.14, -.05, .40, .07, .03], [.05, .19, .31, -.06, .05]]) { stem(x, z, h, bx, bz); bell(x + bx, h, z + bz, .042, .085, bx * 2, bz * 2); }
+  { const x = -.02, z = -.17, h = .66; stem(x, z, h, .02, 0); for (let i = 0; i < 7; i++) { const t = i / 6, a = i * 2.4, y = .26 + t * .38, R = lerp(.034, .014, t); bell(x + .02 * t + Math.cos(a) * .012, y, z + Math.sin(a) * .012, R, R * 2, Math.cos(a) * .7, Math.sin(a) * .7); } }
+  for (let i = 0; i < 6; i++) { const a = i * 1.05 + r() * .5, R = r.r(.10, .19), c = Math.cos(a), q = Math.sin(a), o = V(0, .01, 0, 0), l = V(c * R * .5 - q * .03, .075, q * R * .5 + c * .03, 0), m = V(c * R, .05, q * R, 0), n = V(c * R * .5 + q * .03, .075, q * R * .5 - c * .03, 0); F3(o, l, n); F3(l, m, n); }
+  TER.flowers = inst(fp, fi, q.flowers, MATS.flower, 19, fa);
 }
 
 /* ---------- colliders ---------- */
